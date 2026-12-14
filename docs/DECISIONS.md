@@ -50,3 +50,9 @@ on radio -> ground test -> fly.
 - Distribution: **GitHub Releases** — versioned downloads (zip of the app)
   so anyone can install it on their own Windows PC. First release once the
   viewer is published to the repo and packaged (target v0.1.0, read-only).
+- **Original-file backup (Dean, Dec 14, 2026):** the app always saves the
+  untouched original file as a backup in the working directory. In the
+  viewer this is the "Save backup of original" button (byte-identical copy,
+  named "<model> (original backup).SPM"). In the future editor this becomes
+  a hard rule: a backup of the original is written BEFORE any edit is saved,
+  every time, no exceptions.

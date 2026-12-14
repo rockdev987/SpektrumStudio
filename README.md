@@ -22,7 +22,10 @@ from smart templates instead of endless dropdown menus on the radio.
 These files fly real aircraft. The project's rules:
 
 1. Read-only before read-write. Round-trip proof before any editing ships.
-2. Your original files are never modified — the app works on copies.
+2. Your original files are never modified — the app works on copies, and it
+   saves a byte-identical backup of the original in your working directory
+   (the viewer has a one-click backup button; the future editor will back up
+   before every save, no exceptions).
 3. Test every changed model on the ground (surface directions, rates, motor
    direction, gyro/SAFE behaviour) before flight. Always.
 
