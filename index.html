@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SpektrumStudio — Model Viewer (v1, read-only)</title>
+<style>
+  body { font-family: Segoe UI, Arial, sans-serif; margin: 24px; background:#f7f5ef; color:#1d2b22; }
+  h1 { font-size: 22px; margin: 0 0 4px; } .sub { color:#5a6b60; margin-bottom:16px; }
+  #drop { border:2px dashed #7a8b7f; border-radius:10px; padding:22px; text-align:center; background:#fff; cursor:pointer; }
+  #drop.over { background:#eaf3ec; }
+  #layout { display:flex; gap:18px; margin-top:18px; align-items:flex-start; }
+  #list { min-width:240px; background:#fff; border:1px solid #d8ddd9; border-radius:10px; padding:8px; }
+  #list button { display:block; width:100%; text-align:left; border:0; background:none; padding:7px 9px; border-radius:6px; cursor:pointer; font-size:14px; }
+  #list button:hover, #list button.sel { background:#e7efe9; }
+  #detail { flex:1; background:#fff; border:1px solid #d8ddd9; border-radius:10px; padding:18px 22px; }
+  table { border-collapse:collapse; margin:8px 0 16px; } td, th { border:1px solid #d8ddd9; padding:4px 10px; font-size:13.5px; text-align:left; }
+  th { background:#eef2ee; } .badge { display:inline-block; background:#2e5339; color:#fff; border-radius:20px; padding:2px 10px; font-size:12px; margin-right:6px; }
+  .warn { background:#fdf3e3; border:1px solid #e5cf9f; border-radius:8px; padding:8px 12px; }
+  h2 { font-size:17px; margin:14px 0 4px; } h3 { font-size:14.5px; margin:12px 0 2px; }
+</style>
+</head>
+<body>
+<h1>🧙 SpektrumStudio — Model Viewer</h1>
+<div class="sub">Read-only v1. Drop .SPM files from your SD card export — nothing is changed or uploaded, everything stays on this computer.</div>
+<div id="drop">Click here or drag &amp; drop .SPM files
+  <input type="file" id="picker" accept=".SPM,.spm" multiple hidden>
+</div>
+<div id="layout">
+  <div id="list"><i>No models loaded yet.</i></div>
+  <div id="detail"><i>Load a model to see it all on one screen — servos, rates, flaps, mixes, timer, throttle cut and voice.</i></div>
+</div>
+<script src="parser.js"></script>
+<script>
+  var models = [];
+  var drop = document.getElementById('drop'), picker = document.getElementById('picker');
+  drop.addEventListener('click', function(){ picker.click(); });
+  picker.addEventListener('change', function(){ loadFiles(picker.files); });
+  drop.addEventListener('dragover', function(e){ e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', function(){ drop.classList.remove('over'); });
+  drop.addEventListener('drop', function(e){ e.preventDefault(); drop.classList.remove('over'); loadFiles(e.dataTransfer.files); });
+
+  function loadFiles(files) {
+    Array.prototype.forEach.call(files, function(f) {
+      var r = new FileReader();
+      r.onload = function() {
+        try {
+          var m = SPMParser.parseSPM(r.result);
+          m.fileName = f.name;
+          models.push(m); renderList(); show(models.length - 1);
+        } catch (err) { alert('Could not parse ' + f.name + ': ' + err.message); }
+      };
+      r.readAsText(f);
+    });
+  }
+  function renderList() {
+    document.getElementById('list').innerHTML = models.map(function(m, i) {
+      return '<button data-i="' + i + '">' + esc(m.name) + ' <small>(' + esc(m.generator) + ')</small></button>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('#list button'), function(b) {
+      b.addEventListener('click', function(){ show(Number(b.dataset.i)); });
+    });
+  }
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+  function show(i) {
+    var m = models[i]; if (!m) return;
+    Array.prototype.forEach.call(document.querySelectorAll('#list button'), function(b, j){ b.classList.toggle('sel', i === j); });
+    var touched = m.servos.filter(function(s){ return s.direction !== 'Normal' || s.subTrim !== 0 || s.travelLow !== -100 || s.travelHigh !== 100; });
+    var html = '<h2>' + esc(m.name) + '</h2>';
+    html += '<span class="badge">' + esc(m.generator) + '</span><span class="badge">AirWare ' + esc(m.airware) + '</span>' +
+            '<span class="badge">' + esc(m.type) + '</span><span class="badge">Wing: ' + esc(m.wing) + '</span><span class="badge">Tail: ' + esc(m.tail) + '</span>';
+    html += '<h3>Servos changed from default (' + touched.length + ')</h3>';
+    html += touched.length ? '<table><tr><th>Channel</th><th>Direction</th><th>Sub-trim</th><th>Travel</th></tr>' +
+      touched.map(function(s){ return '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.direction) + '</td><td>' + s.subTrim + '</td><td>' + s.travelLow + ' / ' + s.travelHigh + '</td></tr>'; }).join('') + '</table>'
+      : '<p>All servos at default.</p>';
+    html += '<h3>All channels</h3><p>' + m.servos.map(function(s){ return esc(s.name); }).join(' · ') + '</p>';
+    if (m.drExpo) html += '<h3>Dual rates &amp; expo</h3><p>High rate: ' + esc((m.drExpo.drHigh||[]).join(' ')) + ' &nbsp; Low rate: ' + esc((m.drExpo.drLow||[]).join(' ')) + '<br>Expo high: ' + esc((m.drExpo.expoHigh||[]).join(' ')) + ' &nbsp; Expo low: ' + esc((m.drExpo.expoLow||[]).join(' ')) + '</p>';
+    if (m.flapSystem) {
+      var flapOn = (m.flapSystem.flapTarget||[]).some(function(x){ return x !== 0; });
+      html += '<h3>Flap system</h3><p>' + (flapOn ? 'Active — flap positions: ' + esc(m.flapSystem.flapTarget.join(' ')) + ', elevator compensation: ' + esc(m.flapSystem.elevatorTarget.join(' ')) : 'Not used on this model.') + '</p>';
+    }
+    html += '<h3>Mixes</h3>';
+    Object.keys(m.mixes || {}).forEach(function(k) {
+      var x = m.mixes[k];
+      html += '<p>' + esc(x.name || k) + ': <b>' + (x.active ? 'ON' : 'off') + '</b>' + (x.active && x.curveY ? ' — curve Y: ' + esc(x.curveY.slice(0,3).join(' / ')) : '') + '</p>';
+    });
+    html += '<h3>Throttle cut</h3><p>' + (m.throttleCut && m.throttleCut.active ? 'ON' : 'Off') + '</p>';
+    html += '<h3>Timer</h3><p>' + (m.timers.length ? m.timers.map(function(t){ return esc(t.mode) + ' ' + t.minutes + ' min'; }).join(', ') : 'No timer set') + '</p>';
+    html += '<h3>Voice</h3><p>' + (m.hasVoice ? 'Voice alerts supported — master volume ' + esc(m.voice.masterVolume) : 'No voice on this radio (DX6e)') + '</p>';
+    html += '<p class="warn">Read-only viewer: this page never writes to your files or SD card.</p>';
+    document.getElementById('detail').innerHTML = html;
+  }
+</script>
+</body>
+</html>
