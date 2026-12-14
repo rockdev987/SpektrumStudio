@@ -13,9 +13,13 @@
   header .tag { color:#b9c2cc; font-size:13.5px; }
   header .ro { margin-left:auto; background:#22303c; border:1px solid #33475a; color:#ffd9c7; padding:4px 12px; border-radius:20px; font-size:12.5px; }
   main { max-width:1240px; margin:0 auto; padding:20px 22px 40px; }
-  #drop { border:2px dashed #a7b2bd; border-radius:12px; background:#fff; padding:20px; text-align:center; color:var(--muted); cursor:pointer; transition:.15s; }
+  #drop { border:2px dashed #a7b2bd; border-radius:12px; background:#fff; padding:18px 20px; text-align:center; color:var(--muted); cursor:pointer; transition:.15s; }
   #drop:hover, #drop.over { border-color:var(--orange); color:var(--ink); background:#fff6f1; }
   #drop b { color:var(--orange); }
+  .folderrow { margin-top:12px; text-align:center; }
+  .folderrow button { background:var(--dark); color:#fff; border:0; padding:9px 18px; border-radius:20px; font-size:13.5px; font-weight:600; cursor:pointer; }
+  .folderrow button:hover { background:#22303c; }
+  .folderrow .fn { color:var(--muted); font-size:12.5px; margin-left:10px; }
   #layout { display:flex; gap:18px; margin-top:18px; align-items:flex-start; }
   #list { width:264px; flex:none; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
   #list .lh { padding:10px 14px; font-size:12px; font-weight:700; letter-spacing:.8px; color:var(--muted); border-bottom:1px solid var(--line); text-transform:uppercase; }
@@ -26,9 +30,10 @@
   #detail { flex:1; min-width:0; }
   .modelhead { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 22px; margin-bottom:16px; }
   .modelhead h2 { margin:0 0 8px; font-size:26px; }
-  .badges { display:flex; gap:8px; flex-wrap:wrap; }
+  .badges { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   .badge { background:#eef2f5; border:1px solid var(--line); padding:4px 12px; border-radius:16px; font-size:12.5px; }
   .badge b { color:var(--orange); }
+  #backupBtn { margin-left:auto; background:var(--orange); color:#fff; border:0; padding:7px 16px; border-radius:16px; font-size:13px; font-weight:700; cursor:pointer; }
   .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:16px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
   .card.wide { grid-column:1 / -1; }
@@ -53,18 +58,22 @@
   .on { color:var(--green); font-weight:700; } .off { color:var(--muted); }
   .note { background:#fdf6ec; border:1px solid #ecd9ae; border-radius:10px; padding:10px 14px; font-size:13px; margin-top:16px; }
   .empty { color:var(--muted); padding:26px; text-align:center; background:var(--card); border:1px solid var(--line); border-radius:12px; }
-  @media (max-width:760px){ #layout{flex-direction:column;} #list{width:100%;} }
+  @media (max-width:760px){ #layout{flex-direction:column;} #list{width:100%;} #backupBtn{margin-left:0;} }
 </style>
 </head>
 <body>
 <header>
   <h1><span class="wiz">🧙</span> SpektrumStudio</h1>
   <span class="tag">Your Spektrum models on the big screen — servos, rates, flaps, mixes &amp; voice, all at once.</span>
-  <span class="ro">READ-ONLY VIEWER · v0.1.2</span>
+  <span class="ro">READ-ONLY VIEWER · v0.1.3</span>
 </header>
 <main>
-  <div id="drop">📂 <b>Click to open</b> or drag &amp; drop your <b>.SPM</b> files here — straight from the SD card export. Nothing is uploaded or changed; everything stays on this computer.
+  <div id="drop">📂 <b>Click to open</b> or drag &amp; drop your <b>.SPM</b> files here. Nothing is uploaded or changed; everything stays on this computer.
     <input type="file" id="picker" accept=".SPM,.spm" multiple hidden>
+  </div>
+  <div class="folderrow" id="folderRow" hidden>
+    <button id="folderBtn">💾 Open the SD card folder instead</button>
+    <span class="fn">Models load straight from the card — and backups are saved back onto the same card, beside the originals.</span>
   </div>
   <div id="layout">
     <div id="list"><div class="lh">Models</div><div style="padding:12px 14px;color:var(--muted);font-size:13px;">No models loaded yet.</div></div>
@@ -130,8 +139,11 @@
       };
     });
 
+    model.channelCount = model.generator === "DX9" ? 9 : 6;
+    var SURFACES = { "65": "Aileron", "66": "Elevator", "67": "Rudder" };
     model.drExpoSets = sections(text, "DR_Expo").map(function (b) {
       return {
+        surface: SURFACES[field(b, "analogID")] || ("Input " + field(b, "analogID")),
         conditionID: field(b, "conditionID"), analogID: field(b, "analogID"),
         drHigh: numList(b, "drHigh"), drLow: numList(b, "drLow"),
         drHigh1: numList(b, "drHigh1"), drLow1: numList(b, "drLow1"),
@@ -210,18 +222,38 @@
   var models = [];
   var drop = document.getElementById('drop'), picker = document.getElementById('picker');
   drop.addEventListener('click', function(){ picker.click(); });
-  picker.addEventListener('change', function(){ loadFiles(picker.files); });
+  picker.addEventListener('change', function(){ loadFiles(picker.files, null); });
   drop.addEventListener('dragover', function(e){ e.preventDefault(); drop.classList.add('over'); });
   drop.addEventListener('dragleave', function(){ drop.classList.remove('over'); });
-  drop.addEventListener('drop', function(e){ e.preventDefault(); drop.classList.remove('over'); loadFiles(e.dataTransfer.files); });
+  drop.addEventListener('drop', function(e){ e.preventDefault(); drop.classList.remove('over'); loadFiles(e.dataTransfer.files, null); });
 
-  function loadFiles(files) {
+  if (window.showDirectoryPicker) {
+    document.getElementById('folderRow').hidden = false;
+    document.getElementById('folderBtn').addEventListener('click', async function() {
+      try {
+        var dir = await window.showDirectoryPicker();
+        var found = 0;
+        for await (var entry of dir.values()) {
+          if (entry.kind === 'file' && /\.spm$/i.test(entry.name)) {
+            var f = await entry.getFile();
+            addModel(await f.text(), entry.name, dir);
+            found++;
+          }
+        }
+        if (!found) alert('No .SPM files found in that folder.');
+      } catch (e) { /* user cancelled */ }
+    });
+  }
+
+  function addModel(text, fileName, dirHandle) {
+    var m = SPMParser.parseSPM(text);
+    m.fileName = fileName; m.originalText = text; m.dirHandle = dirHandle || null;
+    models.push(m); renderList(); show(models.length - 1);
+  }
+  function loadFiles(files, dirHandle) {
     Array.prototype.forEach.call(files, function(f) {
       var r = new FileReader();
-      r.onload = function() {
-        try { var m = SPMParser.parseSPM(r.result); m.fileName = f.name; m.originalText = r.result; models.push(m); renderList(); show(models.length - 1); }
-        catch (err) { alert('Could not parse ' + f.name + ': ' + err.message); }
-      };
+      r.onload = function() { try { addModel(r.result, f.name, dirHandle); } catch (err) { alert('Could not parse ' + f.name + ': ' + err.message); } };
       r.readAsText(f);
     });
   }
@@ -246,23 +278,64 @@
   function show(i) {
     var m = models[i]; if (!m) return;
     Array.prototype.forEach.call(document.querySelectorAll('#list button'), function(b, j){ b.classList.toggle('sel', i === j); });
-    var touched = m.servos.filter(function(s){ return s.direction !== 'Normal' || s.subTrim !== 0 || s.travelLow !== -100 || s.travelHigh !== 100; });
+    var servos = m.servos.slice(0, m.channelCount || 6);
+    var touched = servos.filter(function(s){ return s.direction !== 'Normal' || s.subTrim !== 0 || s.travelLow !== -100 || s.travelHigh !== 100; });
     var h = '';
     h += '<div class="modelhead"><h2>' + esc(m.name) + '</h2><div class="badges">' +
       '<span class="badge">Radio <b>' + esc(m.generator) + '</b></span>' +
+      '<span class="badge">Channels <b>' + (m.channelCount || 6) + '</b></span>' +
       '<span class="badge">AirWare <b>' + esc(m.airware) + '</b></span>' +
       '<span class="badge">Type <b>' + esc(m.type) + '</b></span>' +
       '<span class="badge">Wing <b>' + esc(m.wing) + '</b></span>' +
       '<span class="badge">Tail <b>' + esc(m.tail) + '</b></span>' +
       '<span class="badge">File <b>' + esc(m.fileName) + '</b></span>' +
-      '<button id="backupBtn" style="margin-left:auto;background:var(--orange);color:#fff;border:0;padding:7px 16px;border-radius:16px;font-size:13px;font-weight:700;cursor:pointer;">💾 Save backup of original</button></div></div>';
+      '<button id="backupBtn">💾 Save backup of original</button></div>' +
+      '<p class="hint" style="margin:8px 0 0;">' + (m.dirHandle ? 'Loaded from a folder — the backup is written back into that same folder (your SD card).' : 'Tip: open the SD card folder (button above) and backups save back onto the card itself. Loaded by file picker, the backup downloads instead.') + '</p></div>';
     h += '<div class="grid">';
 
-    // Voice card
+    // Servos card (pared to the radio's real channels)
+    h += '<div class="card wide"><h3><span class="ic">🎛️</span> Servos &amp; Channels</h3>' +
+      '<p class="hint">Showing this radio\u2019s ' + servos.length + ' real channels (' + touched.length + ' differ from default, highlighted). The .SPM file always stores 20 slots — the extra Aux/X-Plus slots belong to bigger radios and are hidden here. Bar shows travel range.</p>' +
+      '<table><tr><th>Channel</th><th>Direction</th><th>Sub-trim</th><th>Travel low / high</th><th></th></tr>' +
+      servos.map(function(s){
+        var isT = s.direction !== 'Normal' || s.subTrim !== 0 || s.travelLow !== -100 || s.travelHigh !== 100;
+        var left = (s.travelLow + 150) / 3, width = (s.travelHigh - s.travelLow) / 3;
+        return '<tr' + (isT ? ' class="touched"' : '') + '><td>' + esc(s.name) + '</td><td>' + esc(s.direction) + '</td><td>' + s.subTrim + '</td><td>' + s.travelLow + ' / +' + s.travelHigh + '</td>' +
+          '<td><div class="travel"><span class="mid"></span><span class="range" style="left:' + left + '%;width:' + width + '%"></span></div></td></tr>';
+      }).join('') + '</table></div>';
+
+    // Rates & expo card — per surface, per D/R switch position
+    if (m.drExpoSets && m.drExpoSets.length) {
+      h += '<div class="card"><h3><span class="ic">📈</span> Dual Rates &amp; Expo</h3><p class="hint">One row per surface. High / Low are the two positions of the D/R switch — the values change with the switch, exactly as stored in the file.</p>' +
+        '<table><tr><th>Surface</th><th>High rate</th><th>High expo</th><th>Low rate</th><th>Low expo</th></tr>' +
+        m.drExpoSets.map(function(s){
+          return '<tr><td><b>' + esc(s.surface) + '</b></td><td>' + (s.drHigh||[])[0] + '%</td><td>' + (s.expoHigh||[])[0] + '%</td><td>' + (s.drHigh||[])[1] + '%</td><td>' + (s.expoHigh||[])[1] + '%</td></tr>';
+        }).join('') + '</table></div>';
+    }
+
+    // Flaps + mixes card
+    var flapOn = m.flapSystem && (m.flapSystem.flapTarget||[]).some(function(x){ return x !== 0; });
+    h += '<div class="card"><h3><span class="ic">🪽</span> Flaps &amp; Mixes</h3>' +
+      '<p><b>Flap system:</b> ' + (flapOn ? '<span class="on">Active</span> — positions ' + esc(m.flapSystem.flapTarget.join(' · ')) + ', elevator comp ' + esc(m.flapSystem.elevatorTarget.join(' · ')) : '<span class="off">Not used</span>') + '</p>';
+    Object.keys(m.mixes || {}).forEach(function(k){
+      var x = m.mixes[k];
+      h += '<p><b>' + esc(x.name || k) + ':</b> ' + (x.active ? '<span class="on">ON</span> — curve Y ' + esc((x.curveY||[]).slice(0,3).join(' / ')) : '<span class="off">off</span>') + '</p>';
+    });
+    var diffOn = m.differential && m.differential.some(function(x){ return x !== 0; });
+    h += '<p><b>Aileron differential:</b> ' + (diffOn ? esc(m.differential.join(' · ')) : '<span class="off">0 (not used)</span>') + '</p></div>';
+
+    // Essentials card — only timers that are actually set up
+    var activeTimers = (m.timers || []).filter(function(t){ return t.mode && t.mode !== 'Disabled'; });
+    h += '<div class="card"><h3><span class="ic">✅</span> Flight Essentials</h3>' +
+      '<p><b>Throttle cut:</b> ' + (m.throttleCut && m.throttleCut.active ? '<span class="on">ON</span>' : '<span class="off">Off</span>') + '</p>' +
+      '<p><b>Timer:</b> ' + (activeTimers.length ? activeTimers.map(function(t){ return esc(t.mode) + ' · ' + t.minutes + ' min' + (t.seconds ? ' ' + t.seconds + ' s' : ''); }).join(', ') : 'Not set') + '</p>' +
+      '<p><b>Sections in file:</b> ' + m.sectionTags.length + ' (' + esc(m.sectionTags.join(', ')) + ')</p></div>';
+
+    // Voice card — LAST, per Dean's layout preference
     if (m.hasVoice) {
       var labels = { masterVolume:'Master', sysVolume:'System', warnVolume:'Warnings', timerVolume:'Timer', expireVolume:'Timer expire', teleRptVolume:'Telemetry reports', teleWarnVolume:'Telemetry warnings', userVolume:'User events', FModeVolume:'Flight modes' };
       h += '<div class="card wide"><h3><span class="ic">🔊</span> Voice Alerts</h3>' +
-        '<p class="hint">Volumes and every voice event this model will speak. Each event fires from a switch and speaks one phrase per switch position — the codes are Spektrum\u2019s built-in phrase IDs, in the order the radio speaks them.</p>' +
+        '<p class="hint">Volumes and every voice event this model will speak. Each event fires from a switch and speaks one phrase per switch position — the codes are Spektrum\u2019s built-in phrase IDs (Sound List v1.09), in the order the radio speaks them.</p>' +
         Object.keys(labels).filter(function(k){ return m.voice.volumes[k] !== undefined; }).map(function(k){ return volRow(labels[k], m.voice.volumes[k]); }).join('') +
         (m.voice.events.length ?
           '<table style="margin-top:10px;"><tr><th>#</th><th>Announces</th><th>Phrase codes (per position)</th></tr>' +
@@ -277,56 +350,24 @@
       h += '<div class="card wide"><h3><span class="ic">🔇</span> Voice Alerts</h3><p class="hint">This radio (DX6e) has no voice hardware — its model files carry no Voice section at all. Tone alerts only.</p></div>';
     }
 
-    // Servos card
-    h += '<div class="card wide"><h3><span class="ic">🎛️</span> Servos &amp; Channels</h3>' +
-      '<p class="hint">' + touched.length + ' of ' + m.servos.length + ' channels differ from default (highlighted). Bar shows travel range.</p>' +
-      '<table><tr><th>Channel</th><th>Direction</th><th>Sub-trim</th><th>Travel low / high</th><th></th></tr>' +
-      m.servos.map(function(s){
-        var isT = s.direction !== 'Normal' || s.subTrim !== 0 || s.travelLow !== -100 || s.travelHigh !== 100;
-        var left = (s.travelLow + 150) / 3, width = (s.travelHigh - s.travelLow) / 3;
-        return '<tr' + (isT ? ' class="touched"' : '') + '><td>' + esc(s.name) + '</td><td>' + esc(s.direction) + '</td><td>' + s.subTrim + '</td><td>' + s.travelLow + ' / +' + s.travelHigh + '</td>' +
-          '<td><div class="travel"><span class="mid"></span><span class="range" style="left:' + left + '%;width:' + width + '%"></span></div></td></tr>';
-      }).join('') + '</table></div>';
-
-    // Rates & expo card
-    if (m.drExpoSets && m.drExpoSets.length) {
-      h += '<div class="card"><h3><span class="ic">📈</span> Dual Rates &amp; Expo</h3><p class="hint">As stored in the file — three rate sets (one per rate/flight-mode group).</p>';
-      m.drExpoSets.forEach(function(s, si){
-        h += '<p style="margin:8px 0 2px;"><b>Set ' + (si + 1) + '</b></p><table>' +
-          '<tr><th></th><th>Rates</th><th>Expo</th></tr>' +
-          '<tr><td>High</td><td>' + esc((s.drHigh||[]).slice(0,5).join(' · ')) + '</td><td>' + esc((s.expoHigh||[]).slice(0,5).join(' · ')) + '</td></tr>' +
-          '<tr><td>Low</td><td>' + esc((s.drLow||[]).slice(0,5).join(' · ')) + '</td><td>' + esc((s.expoLow||[]).slice(0,5).join(' · ')) + '</td></tr></table>';
-      });
-      h += '</div>';
-    }
-
-    // Flaps + mixes card
-    var flapOn = m.flapSystem && (m.flapSystem.flapTarget||[]).some(function(x){ return x !== 0; });
-    h += '<div class="card"><h3><span class="ic">🪽</span> Flaps &amp; Mixes</h3>' +
-      '<p><b>Flap system:</b> ' + (flapOn ? '<span class="on">Active</span> — positions ' + esc(m.flapSystem.flapTarget.join(' · ')) + ', elevator comp ' + esc(m.flapSystem.elevatorTarget.join(' · ')) : '<span class="off">Not used</span>') + '</p>';
-    Object.keys(m.mixes || {}).forEach(function(k){
-      var x = m.mixes[k];
-      h += '<p><b>' + esc(x.name || k) + ':</b> ' + (x.active ? '<span class="on">ON</span> — curve Y ' + esc((x.curveY||[]).slice(0,3).join(' / ')) : '<span class="off">off</span>') + '</p>';
-    });
-    var diffOn = m.differential && m.differential.some(function(x){ return x !== 0; });
-    h += '<p><b>Aileron differential:</b> ' + (diffOn ? esc(m.differential.join(' · ')) : '<span class="off">0 (not used)</span>') + '</p></div>';
-
-    // Essentials card
-    h += '<div class="card"><h3><span class="ic">✅</span> Flight Essentials</h3>' +
-      '<p><b>Throttle cut:</b> ' + (m.throttleCut && m.throttleCut.active ? '<span class="on">ON</span>' : '<span class="off">Off</span>') + '</p>' +
-      '<p><b>Timer:</b> ' + (m.timers.length ? m.timers.map(function(t){ return esc(t.mode) + ' · ' + t.minutes + ' min' + (t.seconds ? ' ' + t.seconds + ' s' : ''); }).join(', ') : 'Not set') + '</p>' +
-      '<p><b>Sections in file:</b> ' + m.sectionTags.length + ' (' + esc(m.sectionTags.join(', ')) + ')</p></div>';
-
     h += '</div>';
-    h += '<div class="note">🔒 <b>Read-only:</b> this viewer never writes to your files or SD card. Editing ships only after round-trip proof — see the project README.</div>';
+    h += '<div class="note">🔒 <b>Read-only:</b> this viewer never writes to your files or SD card — except the backup copy you ask it to save. Editing ships only after round-trip proof — see the project README.</div>';
     document.getElementById('detail').innerHTML = h;
     var bb = document.getElementById('backupBtn');
-    if (bb) bb.addEventListener('click', function() {
-      var blob = new Blob([m.originalText], { type: 'text/plain' });
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = m.fileName.replace(/\.spm$/i, '') + ' (original backup).SPM';
-      a.click(); URL.revokeObjectURL(a.href);
+    if (bb) bb.addEventListener('click', async function() {
+      var backupName = m.fileName.replace(/\.spm$/i, '') + ' (original backup).SPM';
+      if (m.dirHandle) {
+        try {
+          var fh = await m.dirHandle.getFileHandle(backupName, { create: true });
+          var w = await fh.createWritable();
+          await w.write(m.originalText); await w.close();
+          alert('Backup saved to the same folder as the original:\n' + backupName);
+        } catch (e) { alert('Could not write the backup there: ' + e.message); }
+      } else {
+        var blob = new Blob([m.originalText], { type: 'text/plain' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = backupName; a.click(); URL.revokeObjectURL(a.href);
+      }
     });
   }
 </script>

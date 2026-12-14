@@ -55,8 +55,11 @@
       };
     });
 
+    model.channelCount = model.generator === "DX9" ? 9 : 6;
+    var SURFACES = { "65": "Aileron", "66": "Elevator", "67": "Rudder" };
     model.drExpoSets = sections(text, "DR_Expo").map(function (b) {
       return {
+        surface: SURFACES[field(b, "analogID")] || ("Input " + field(b, "analogID")),
         conditionID: field(b, "conditionID"), analogID: field(b, "analogID"),
         drHigh: numList(b, "drHigh"), drLow: numList(b, "drLow"),
         drHigh1: numList(b, "drHigh1"), drLow1: numList(b, "drLow1"),

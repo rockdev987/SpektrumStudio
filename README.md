@@ -8,11 +8,16 @@ can see *everything at once* — servos, rates, expo, flaps, mixes, timers,
 throttle cut and voice alerts — and, in time, edit them and build new models
 from smart templates instead of endless dropdown menus on the radio.
 
-## Status: v0.1.2 — read-only viewer (styled UI, full Voice Alerts card)
+## Status: v0.1.3 — read-only viewer (styled UI, full Voice Alerts card)
 
-v0.1.2 fix: the viewer is now a SINGLE self-contained index.html (parser inlined) —
-opening it straight from the zip works; v0.1.1 failed with "SPMParser is not defined"
-when the browser only extracted index.html from the zip preview.
+v0.1.2 fix: the viewer is a SINGLE self-contained index.html (parser inlined).
+
+v0.1.3: channels pared to the radio (DX6/DX6e show 6, DX9 shows 9 — the file's
+extra Aux/X-Plus slots are for bigger radios); Rates & Expo shown per surface
+(Aileron/Elevator/Rudder) as High/Low D/R switch positions; unused (Disabled)
+timers hidden; Voice Alerts card moved last; and an SD-card folder mode
+(Chrome/Edge): open the card's folder once and backups are written back onto
+the same card, beside the originals.
 
 - Open one or more `.SPM` files (drag & drop) and view a model on one screen.
 - Verified against 81 real model files from a DX6 G3, a DX6e and a DX9 —

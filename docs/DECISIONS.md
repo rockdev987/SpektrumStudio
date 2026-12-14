@@ -56,3 +56,16 @@ on radio -> ground test -> fly.
   named "<model> (original backup).SPM"). In the future editor this becomes
   a hard rule: a backup of the original is written BEFORE any edit is saved,
   every time, no exceptions.
+- **Layout & display rules (Dean, Dec 14, 2026):** Voice Alerts card goes
+  LAST. Channel list is pared to the radio (DX6/DX6e = 6 channels, DX9 = 9);
+  the file's extra Aux/X-Plus (XP) slots are storage for bigger radios and
+  are hidden. Rates & Expo display per surface as the D/R switch's High/Low
+  positions — never as raw storage arrays. Unused timers (mode "Disabled" =
+  the radio's second timer slot, not set up) are hidden.
+- **Backup location (Dean, Dec 14, 2026):** backups go back to the SAME
+  source the file was pulled from — the SD card. Implemented via an
+  SD-card folder mode (Chrome/Edge File System Access API): open the card's
+  folder, models load from it, and "Save backup of original" writes
+  "<model> (original backup).SPM" into that same folder. File-picker and
+  drag-drop loads fall back to a download, since the browser can't know
+  their source folder.
