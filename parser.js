@@ -55,13 +55,17 @@
       };
     });
 
-    var dr = section(text, "DR_Expo");
-    if (dr) {
-      model.drExpo = {
-        drHigh: numList(dr, "drHigh"), drLow: numList(dr, "drLow"),
-        expoHigh: numList(dr, "expoHigh"), expoLow: numList(dr, "expoLow")
+    model.drExpoSets = sections(text, "DR_Expo").map(function (b) {
+      return {
+        conditionID: field(b, "conditionID"), analogID: field(b, "analogID"),
+        drHigh: numList(b, "drHigh"), drLow: numList(b, "drLow"),
+        drHigh1: numList(b, "drHigh1"), drLow1: numList(b, "drLow1"),
+        drHigh2: numList(b, "drHigh2"), drLow2: numList(b, "drLow2"),
+        expoHigh: numList(b, "expoHigh"), expoLow: numList(b, "expoLow"),
+        assignedCurve: numList(b, "assignedCurve")
       };
-    }
+    });
+    model.drExpo = model.drExpoSets[0] || null;
 
     var flap = section(text, "FlapSystem");
     if (flap) {
@@ -88,7 +92,7 @@
     });
 
     var tc = section(text, "ThroCut");
-    if (tc) model.throttleCut = { active: field(tc, "activePositions") !== "%0000", percent: field(tc, "percent") };
+    if (tc) model.throttleCut = { active: field(tc, "activePositions") !== "%0000", percent: field(tc, "percent"), conditionID: field(tc, "conditionID") };
 
     model.timers = sections(text, "Timer").map(function (b) {
       return { mode: field(b, "Mode"), minutes: Number(field(b, "Minutes") || 0), seconds: Number(field(b, "Seconds") || 0), name: field(b, "Name") };
@@ -97,12 +101,19 @@
     var voice = section(text, "Voice");
     model.hasVoice = voice !== null;
     if (voice) {
-      model.voice = {
-        masterVolume: field(voice, "masterVolume"),
-        sysVolume: field(voice, "sysVolume"),
-        warnVolume: field(voice, "warnVolume"),
-        timerVolume: field(voice, "timerVolume")
-      };
+      model.voice = { volumes: {}, events: [], sequences: [] };
+      ["masterVolume","sysVolume","warnVolume","timerVolume","expireVolume","teleRptVolume","teleWarnVolume","userVolume","FModeVolume"].forEach(function (k) {
+        var v = field(voice, k); if (v !== null) model.voice.volumes[k] = Number(v);
+      });
+      var evRe = /\[userEvent\]\s*\*Index=\s*(\d+)\s*conditionID=\s*(\d+)\s*action:\s*([%\dA-Fa-f ]+)/g, em;
+      while ((em = evRe.exec(voice)) !== null) {
+        var codes = em[3].trim().split(/\s+/).filter(function (c) { return c !== "%0000"; });
+        if (codes.length) model.voice.events.push({ index: Number(em[1]), conditionID: em[2], codes: codes });
+      }
+      var sqRe = /\[userSequence\]\s*\*Index=\s*(\d+)\s*conditionID=\s*(\d+)\s*actionsInSeq=\s*(\d+)/g, sm;
+      while ((sm = sqRe.exec(voice)) !== null) {
+        if (Number(sm[3]) > 0) model.voice.sequences.push({ index: Number(sm[1]), conditionID: sm[2], actionsInSeq: Number(sm[3]) });
+      }
     }
 
     var diff = section(text, "Differential");

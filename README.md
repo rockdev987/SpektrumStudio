@@ -8,7 +8,7 @@ can see *everything at once* — servos, rates, expo, flaps, mixes, timers,
 throttle cut and voice alerts — and, in time, edit them and build new models
 from smart templates instead of endless dropdown menus on the radio.
 
-## Status: v0.1 — read-only viewer
+## Status: v0.1.1 — read-only viewer (styled UI, full Voice Alerts card)
 
 - Open one or more `.SPM` files (drag & drop) and view a model on one screen.
 - Verified against 81 real model files from a DX6 G3, a DX6e and a DX9 —
@@ -35,6 +35,7 @@ These files fly real aircraft. The project's rules:
   manuals (Heli, Sailplane, Multirotor, V-tails, camber…).
 - `docs/DECISIONS.md` — the agreed process and product decisions.
 - `docs/RECOMMENDATIONS.md` — baseline settings worth suggesting to pilots.
+- `docs/VOICE_ALERTS.md` — how voice events decode: trigger map proven from real files (89 = Throttle Cut, 87 = Dual Rates, channel-source events like the T 33's gear announcement).
 
 Key findings so far:
 

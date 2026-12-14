@@ -2,33 +2,75 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>SpektrumStudio — Model Viewer (v1, read-only)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpektrumStudio — Model Viewer</title>
 <style>
-  body { font-family: Segoe UI, Arial, sans-serif; margin: 24px; background:#f7f5ef; color:#1d2b22; }
-  h1 { font-size: 22px; margin: 0 0 4px; } .sub { color:#5a6b60; margin-bottom:16px; }
-  #drop { border:2px dashed #7a8b7f; border-radius:10px; padding:22px; text-align:center; background:#fff; cursor:pointer; }
-  #drop.over { background:#eaf3ec; }
+  :root { --ink:#1c2430; --muted:#66707d; --line:#dde2e8; --orange:#f26522; --dark:#141a21; --card:#ffffff; --bg:#eef1f4; --green:#1e7d46; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", system-ui, Arial, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--dark); color:#fff; padding:18px 28px; border-bottom:4px solid var(--orange); display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+  header h1 { font-size:24px; margin:0; letter-spacing:.3px; } header h1 .wiz { color:var(--orange); }
+  header .tag { color:#b9c2cc; font-size:13.5px; }
+  header .ro { margin-left:auto; background:#22303c; border:1px solid #33475a; color:#ffd9c7; padding:4px 12px; border-radius:20px; font-size:12.5px; }
+  main { max-width:1240px; margin:0 auto; padding:20px 22px 40px; }
+  #drop { border:2px dashed #a7b2bd; border-radius:12px; background:#fff; padding:20px; text-align:center; color:var(--muted); cursor:pointer; transition:.15s; }
+  #drop:hover, #drop.over { border-color:var(--orange); color:var(--ink); background:#fff6f1; }
+  #drop b { color:var(--orange); }
   #layout { display:flex; gap:18px; margin-top:18px; align-items:flex-start; }
-  #list { min-width:240px; background:#fff; border:1px solid #d8ddd9; border-radius:10px; padding:8px; }
-  #list button { display:block; width:100%; text-align:left; border:0; background:none; padding:7px 9px; border-radius:6px; cursor:pointer; font-size:14px; }
-  #list button:hover, #list button.sel { background:#e7efe9; }
-  #detail { flex:1; background:#fff; border:1px solid #d8ddd9; border-radius:10px; padding:18px 22px; }
-  table { border-collapse:collapse; margin:8px 0 16px; } td, th { border:1px solid #d8ddd9; padding:4px 10px; font-size:13.5px; text-align:left; }
-  th { background:#eef2ee; } .badge { display:inline-block; background:#2e5339; color:#fff; border-radius:20px; padding:2px 10px; font-size:12px; margin-right:6px; }
-  .warn { background:#fdf3e3; border:1px solid #e5cf9f; border-radius:8px; padding:8px 12px; }
-  h2 { font-size:17px; margin:14px 0 4px; } h3 { font-size:14.5px; margin:12px 0 2px; }
+  #list { width:264px; flex:none; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+  #list .lh { padding:10px 14px; font-size:12px; font-weight:700; letter-spacing:.8px; color:var(--muted); border-bottom:1px solid var(--line); text-transform:uppercase; }
+  #list button { display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; text-align:left; border:0; border-bottom:1px solid #eef1f4; background:none; padding:9px 14px; cursor:pointer; font-size:14px; color:var(--ink); }
+  #list button:hover { background:#f5f7f9; } #list button.sel { background:#fff1e9; box-shadow:inset 3px 0 0 var(--orange); }
+  .chip { font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:12px; color:#fff; white-space:nowrap; }
+  .chip.dx6 { background:#2563eb; } .chip.dx9 { background:#7c3aed; } .chip.dx6e { background:#0e7490; } .chip.gen { background:#5b6b7a; }
+  #detail { flex:1; min-width:0; }
+  .modelhead { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 22px; margin-bottom:16px; }
+  .modelhead h2 { margin:0 0 8px; font-size:26px; }
+  .badges { display:flex; gap:8px; flex-wrap:wrap; }
+  .badge { background:#eef2f5; border:1px solid var(--line); padding:4px 12px; border-radius:16px; font-size:12.5px; }
+  .badge b { color:var(--orange); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(330px,1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .card.wide { grid-column:1 / -1; }
+  .card h3 { margin:0 0 4px; font-size:16px; display:flex; align-items:center; gap:8px; }
+  .card h3 .ic { color:var(--orange); }
+  .card .hint { color:var(--muted); font-size:12.5px; margin:0 0 10px; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th { text-align:left; color:var(--muted); font-size:11.5px; text-transform:uppercase; letter-spacing:.5px; padding:5px 8px; border-bottom:2px solid var(--line); }
+  td { padding:5px 8px; border-bottom:1px solid #eef1f4; vertical-align:middle; }
+  tr.touched td { background:#fffaf6; font-weight:600; }
+  .vol { display:flex; align-items:center; gap:10px; margin:5px 0; font-size:13px; }
+  .vol .vl { width:118px; color:var(--muted); }
+  .vol .bar { flex:1; height:9px; background:#edf0f3; border-radius:5px; overflow:hidden; }
+  .vol .fill { height:100%; background:linear-gradient(90deg,#ff8a50,var(--orange)); }
+  .vol .vv { width:30px; text-align:right; font-weight:700; }
+  .codes { display:flex; gap:6px; flex-wrap:wrap; }
+  .code { font-family:Consolas,monospace; font-size:11.5px; background:#141a21; color:#ffb38f; padding:2px 8px; border-radius:6px; }
+  .pos { font-size:11px; color:var(--muted); display:block; }
+  .travel { position:relative; height:10px; background:#edf0f3; border-radius:5px; min-width:110px; }
+  .travel .mid { position:absolute; left:50%; top:-2px; bottom:-2px; width:1px; background:#b7c0c9; }
+  .travel .range { position:absolute; top:0; bottom:0; background:var(--orange); border-radius:5px; opacity:.85; }
+  .on { color:var(--green); font-weight:700; } .off { color:var(--muted); }
+  .note { background:#fdf6ec; border:1px solid #ecd9ae; border-radius:10px; padding:10px 14px; font-size:13px; margin-top:16px; }
+  .empty { color:var(--muted); padding:26px; text-align:center; background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  @media (max-width:760px){ #layout{flex-direction:column;} #list{width:100%;} }
 </style>
 </head>
 <body>
-<h1>🧙 SpektrumStudio — Model Viewer</h1>
-<div class="sub">Read-only v1. Drop .SPM files from your SD card export — nothing is changed or uploaded, everything stays on this computer.</div>
-<div id="drop">Click here or drag &amp; drop .SPM files
-  <input type="file" id="picker" accept=".SPM,.spm" multiple hidden>
-</div>
-<div id="layout">
-  <div id="list"><i>No models loaded yet.</i></div>
-  <div id="detail"><i>Load a model to see it all on one screen — servos, rates, flaps, mixes, timer, throttle cut and voice.</i></div>
-</div>
+<header>
+  <h1><span class="wiz">🧙</span> SpektrumStudio</h1>
+  <span class="tag">Your Spektrum models on the big screen — servos, rates, flaps, mixes &amp; voice, all at once.</span>
+  <span class="ro">READ-ONLY VIEWER · v0.1.1</span>
+</header>
+<main>
+  <div id="drop">📂 <b>Click to open</b> or drag &amp; drop your <b>.SPM</b> files here — straight from the SD card export. Nothing is uploaded or changed; everything stays on this computer.
+    <input type="file" id="picker" accept=".SPM,.spm" multiple hidden>
+  </div>
+  <div id="layout">
+    <div id="list"><div class="lh">Models</div><div style="padding:12px 14px;color:var(--muted);font-size:13px;">No models loaded yet.</div></div>
+    <div id="detail"><div class="empty">Load a model and it will appear here, laid out the way it should be — no scroll wheel required.</div></div>
+  </div>
+</main>
 <script src="parser.js"></script>
 <script>
   var models = [];
@@ -43,51 +85,106 @@
     Array.prototype.forEach.call(files, function(f) {
       var r = new FileReader();
       r.onload = function() {
-        try {
-          var m = SPMParser.parseSPM(r.result);
-          m.fileName = f.name;
-          models.push(m); renderList(); show(models.length - 1);
-        } catch (err) { alert('Could not parse ' + f.name + ': ' + err.message); }
+        try { var m = SPMParser.parseSPM(r.result); m.fileName = f.name; models.push(m); renderList(); show(models.length - 1); }
+        catch (err) { alert('Could not parse ' + f.name + ': ' + err.message); }
       };
       r.readAsText(f);
     });
   }
-  function renderList() {
-    document.getElementById('list').innerHTML = models.map(function(m, i) {
-      return '<button data-i="' + i + '">' + esc(m.name) + ' <small>(' + esc(m.generator) + ')</small></button>';
-    }).join('');
-    Array.prototype.forEach.call(document.querySelectorAll('#list button'), function(b) {
-      b.addEventListener('click', function(){ show(Number(b.dataset.i)); });
-    });
-  }
   function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+  function chipClass(g){ g = (g||'').toUpperCase(); return g === 'DX9' ? 'dx9' : g === 'DX6E' ? 'dx6e' : g === 'DX6' ? 'dx6' : 'gen'; }
+  function renderList() {
+    var h = '<div class="lh">Models (' + models.length + ')</div>';
+    h += models.map(function(m, i){ return '<button data-i="' + i + '"><span>' + esc(m.name) + '</span><span class="chip ' + chipClass(m.generator) + '">' + esc(m.generator) + '</span></button>'; }).join('');
+    document.getElementById('list').innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll('#list button'), function(b){ b.addEventListener('click', function(){ show(Number(b.dataset.i)); }); });
+  }
+  function volRow(label, v) {
+    return '<div class="vol"><span class="vl">' + label + '</span><span class="bar"><span class="fill" style="width:' + v + '%"></span></span><span class="vv">' + v + '</span></div>';
+  }
+  function announceFor(m, cond) {
+    if (m.throttleCut && cond === m.throttleCut.conditionID) return '🛑 Throttle Cut switch';
+    if (m.drExpo && cond === m.drExpo.conditionID) return '🎚️ Dual Rates switch';
+    var chans = m.servos.filter(function(s){ return s.sourceID === cond; }).map(function(s){ return s.name; });
+    if (chans.length) return '🔀 ' + chans.join(' / ') + ' channel switch';
+    return 'Switch source ' + cond;
+  }
   function show(i) {
     var m = models[i]; if (!m) return;
     Array.prototype.forEach.call(document.querySelectorAll('#list button'), function(b, j){ b.classList.toggle('sel', i === j); });
     var touched = m.servos.filter(function(s){ return s.direction !== 'Normal' || s.subTrim !== 0 || s.travelLow !== -100 || s.travelHigh !== 100; });
-    var html = '<h2>' + esc(m.name) + '</h2>';
-    html += '<span class="badge">' + esc(m.generator) + '</span><span class="badge">AirWare ' + esc(m.airware) + '</span>' +
-            '<span class="badge">' + esc(m.type) + '</span><span class="badge">Wing: ' + esc(m.wing) + '</span><span class="badge">Tail: ' + esc(m.tail) + '</span>';
-    html += '<h3>Servos changed from default (' + touched.length + ')</h3>';
-    html += touched.length ? '<table><tr><th>Channel</th><th>Direction</th><th>Sub-trim</th><th>Travel</th></tr>' +
-      touched.map(function(s){ return '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.direction) + '</td><td>' + s.subTrim + '</td><td>' + s.travelLow + ' / ' + s.travelHigh + '</td></tr>'; }).join('') + '</table>'
-      : '<p>All servos at default.</p>';
-    html += '<h3>All channels</h3><p>' + m.servos.map(function(s){ return esc(s.name); }).join(' · ') + '</p>';
-    if (m.drExpo) html += '<h3>Dual rates &amp; expo</h3><p>High rate: ' + esc((m.drExpo.drHigh||[]).join(' ')) + ' &nbsp; Low rate: ' + esc((m.drExpo.drLow||[]).join(' ')) + '<br>Expo high: ' + esc((m.drExpo.expoHigh||[]).join(' ')) + ' &nbsp; Expo low: ' + esc((m.drExpo.expoLow||[]).join(' ')) + '</p>';
-    if (m.flapSystem) {
-      var flapOn = (m.flapSystem.flapTarget||[]).some(function(x){ return x !== 0; });
-      html += '<h3>Flap system</h3><p>' + (flapOn ? 'Active — flap positions: ' + esc(m.flapSystem.flapTarget.join(' ')) + ', elevator compensation: ' + esc(m.flapSystem.elevatorTarget.join(' ')) : 'Not used on this model.') + '</p>';
+    var h = '';
+    h += '<div class="modelhead"><h2>' + esc(m.name) + '</h2><div class="badges">' +
+      '<span class="badge">Radio <b>' + esc(m.generator) + '</b></span>' +
+      '<span class="badge">AirWare <b>' + esc(m.airware) + '</b></span>' +
+      '<span class="badge">Type <b>' + esc(m.type) + '</b></span>' +
+      '<span class="badge">Wing <b>' + esc(m.wing) + '</b></span>' +
+      '<span class="badge">Tail <b>' + esc(m.tail) + '</b></span>' +
+      '<span class="badge">File <b>' + esc(m.fileName) + '</b></span></div></div>';
+    h += '<div class="grid">';
+
+    // Voice card
+    if (m.hasVoice) {
+      var labels = { masterVolume:'Master', sysVolume:'System', warnVolume:'Warnings', timerVolume:'Timer', expireVolume:'Timer expire', teleRptVolume:'Telemetry reports', teleWarnVolume:'Telemetry warnings', userVolume:'User events', FModeVolume:'Flight modes' };
+      h += '<div class="card wide"><h3><span class="ic">🔊</span> Voice Alerts</h3>' +
+        '<p class="hint">Volumes and every voice event this model will speak. Each event fires from a switch and speaks one phrase per switch position — the codes are Spektrum\u2019s built-in phrase IDs, in the order the radio speaks them.</p>' +
+        Object.keys(labels).filter(function(k){ return m.voice.volumes[k] !== undefined; }).map(function(k){ return volRow(labels[k], m.voice.volumes[k]); }).join('') +
+        (m.voice.events.length ?
+          '<table style="margin-top:10px;"><tr><th>#</th><th>Announces</th><th>Phrase codes (per position)</th></tr>' +
+          m.voice.events.map(function(ev){
+            return '<tr><td>' + ev.index + '</td><td><b>' + announceFor(m, ev.conditionID) + '</b></td><td><span class="codes">' +
+              ev.codes.map(function(c, ci){ return '<span><span class="code">' + esc(c) + '</span><span class="pos">pos ' + ci + '</span></span>'; }).join('') + '</span></td></tr>';
+          }).join('') + '</table>'
+          : '<p>No voice events programmed.</p>') +
+        (m.voice.sequences.length ? '<p>Custom voice sequences: ' + m.voice.sequences.length + '</p>' : '<p class="hint" style="margin-top:8px;">No custom voice sequences in this model.</p>') +
+        '</div>';
+    } else {
+      h += '<div class="card wide"><h3><span class="ic">🔇</span> Voice Alerts</h3><p class="hint">This radio (DX6e) has no voice hardware — its model files carry no Voice section at all. Tone alerts only.</p></div>';
     }
-    html += '<h3>Mixes</h3>';
-    Object.keys(m.mixes || {}).forEach(function(k) {
+
+    // Servos card
+    h += '<div class="card wide"><h3><span class="ic">🎛️</span> Servos &amp; Channels</h3>' +
+      '<p class="hint">' + touched.length + ' of ' + m.servos.length + ' channels differ from default (highlighted). Bar shows travel range.</p>' +
+      '<table><tr><th>Channel</th><th>Direction</th><th>Sub-trim</th><th>Travel low / high</th><th></th></tr>' +
+      m.servos.map(function(s){
+        var isT = s.direction !== 'Normal' || s.subTrim !== 0 || s.travelLow !== -100 || s.travelHigh !== 100;
+        var left = (s.travelLow + 150) / 3, width = (s.travelHigh - s.travelLow) / 3;
+        return '<tr' + (isT ? ' class="touched"' : '') + '><td>' + esc(s.name) + '</td><td>' + esc(s.direction) + '</td><td>' + s.subTrim + '</td><td>' + s.travelLow + ' / +' + s.travelHigh + '</td>' +
+          '<td><div class="travel"><span class="mid"></span><span class="range" style="left:' + left + '%;width:' + width + '%"></span></div></td></tr>';
+      }).join('') + '</table></div>';
+
+    // Rates & expo card
+    if (m.drExpoSets && m.drExpoSets.length) {
+      h += '<div class="card"><h3><span class="ic">📈</span> Dual Rates &amp; Expo</h3><p class="hint">As stored in the file — three rate sets (one per rate/flight-mode group).</p>';
+      m.drExpoSets.forEach(function(s, si){
+        h += '<p style="margin:8px 0 2px;"><b>Set ' + (si + 1) + '</b></p><table>' +
+          '<tr><th></th><th>Rates</th><th>Expo</th></tr>' +
+          '<tr><td>High</td><td>' + esc((s.drHigh||[]).slice(0,5).join(' · ')) + '</td><td>' + esc((s.expoHigh||[]).slice(0,5).join(' · ')) + '</td></tr>' +
+          '<tr><td>Low</td><td>' + esc((s.drLow||[]).slice(0,5).join(' · ')) + '</td><td>' + esc((s.expoLow||[]).slice(0,5).join(' · ')) + '</td></tr></table>';
+      });
+      h += '</div>';
+    }
+
+    // Flaps + mixes card
+    var flapOn = m.flapSystem && (m.flapSystem.flapTarget||[]).some(function(x){ return x !== 0; });
+    h += '<div class="card"><h3><span class="ic">🪽</span> Flaps &amp; Mixes</h3>' +
+      '<p><b>Flap system:</b> ' + (flapOn ? '<span class="on">Active</span> — positions ' + esc(m.flapSystem.flapTarget.join(' · ')) + ', elevator comp ' + esc(m.flapSystem.elevatorTarget.join(' · ')) : '<span class="off">Not used</span>') + '</p>';
+    Object.keys(m.mixes || {}).forEach(function(k){
       var x = m.mixes[k];
-      html += '<p>' + esc(x.name || k) + ': <b>' + (x.active ? 'ON' : 'off') + '</b>' + (x.active && x.curveY ? ' — curve Y: ' + esc(x.curveY.slice(0,3).join(' / ')) : '') + '</p>';
+      h += '<p><b>' + esc(x.name || k) + ':</b> ' + (x.active ? '<span class="on">ON</span> — curve Y ' + esc((x.curveY||[]).slice(0,3).join(' / ')) : '<span class="off">off</span>') + '</p>';
     });
-    html += '<h3>Throttle cut</h3><p>' + (m.throttleCut && m.throttleCut.active ? 'ON' : 'Off') + '</p>';
-    html += '<h3>Timer</h3><p>' + (m.timers.length ? m.timers.map(function(t){ return esc(t.mode) + ' ' + t.minutes + ' min'; }).join(', ') : 'No timer set') + '</p>';
-    html += '<h3>Voice</h3><p>' + (m.hasVoice ? 'Voice alerts supported — master volume ' + esc(m.voice.masterVolume) : 'No voice on this radio (DX6e)') + '</p>';
-    html += '<p class="warn">Read-only viewer: this page never writes to your files or SD card.</p>';
-    document.getElementById('detail').innerHTML = html;
+    var diffOn = m.differential && m.differential.some(function(x){ return x !== 0; });
+    h += '<p><b>Aileron differential:</b> ' + (diffOn ? esc(m.differential.join(' · ')) : '<span class="off">0 (not used)</span>') + '</p></div>';
+
+    // Essentials card
+    h += '<div class="card"><h3><span class="ic">✅</span> Flight Essentials</h3>' +
+      '<p><b>Throttle cut:</b> ' + (m.throttleCut && m.throttleCut.active ? '<span class="on">ON</span>' : '<span class="off">Off</span>') + '</p>' +
+      '<p><b>Timer:</b> ' + (m.timers.length ? m.timers.map(function(t){ return esc(t.mode) + ' · ' + t.minutes + ' min' + (t.seconds ? ' ' + t.seconds + ' s' : ''); }).join(', ') : 'Not set') + '</p>' +
+      '<p><b>Sections in file:</b> ' + m.sectionTags.length + ' (' + esc(m.sectionTags.join(', ')) + ')</p></div>';
+
+    h += '</div>';
+    h += '<div class="note">🔒 <b>Read-only:</b> this viewer never writes to your files or SD card. Editing ships only after round-trip proof — see the project README.</div>';
+    document.getElementById('detail').innerHTML = h;
   }
 </script>
 </body>
