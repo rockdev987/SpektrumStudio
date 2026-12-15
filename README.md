@@ -8,7 +8,7 @@ can see *everything at once* — servos, rates, expo, flaps, mixes, timers,
 throttle cut and voice alerts — and, in time, edit them and build new models
 from smart templates instead of endless dropdown menus on the radio.
 
-## Status: v0.1.3 — read-only viewer (styled UI, full Voice Alerts card)
+## Status: v0.1.4 — read-only viewer (styled UI, full Voice Alerts card)
 
 v0.1.2 fix: the viewer is a SINGLE self-contained index.html (parser inlined).
 
@@ -18,6 +18,10 @@ extra Aux/X-Plus slots are for bigger radios); Rates & Expo shown per surface
 timers hidden; Voice Alerts card moved last; and an SD-card folder mode
 (Chrome/Edge): open the card's folder once and backups are written back onto
 the same card, beside the originals.
+
+v0.1.4: first decoded phrase words in the Voice Alerts card — Gear Up / Gear
+Down and the flap triple now show as words, anchored by the T 33's confirmed
+gear setup against the official Sound List v1.09 (see docs/VOICE_ALERTS.md).
 
 - Open one or more `.SPM` files (drag & drop) and view a model on one screen.
 - Verified against 81 real model files from a DX6 G3, a DX6e and a DX9 —

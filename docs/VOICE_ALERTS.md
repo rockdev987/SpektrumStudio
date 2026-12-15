@@ -37,3 +37,16 @@ announces, verifiable inside the same file:
 ## In the viewer (v0.1.1+)
 The Voice Alerts card shows all 9 volume levels as bars and every active
 event with its decoded announcement target and phrase codes per position.
+
+## Anchor confirmation (Dec 14, 2026)
+Dean confirmed the T 33's gear event is set up properly for Gear Up /
+Gear Down. In that file: GER servo is REVERSED, sourceID=84, and the voice
+event on source 84 stores %FDB3 then %FDB4. Against the official Sound
+List v1.09 (Dean supplied the PDF): list #195 = Gear Up, #196 = Gear Down,
+#205 = Flaps Up, #206 = Takeoff Flaps, #207 = Landing Flaps. The codes fit
+"list number = code low byte + 16" for this whole family, including the
+exact 10-step gap between the gear pair (%FDB3) and the flap triple
+(%FDBD-FDBF) matching the list's 195 -> 205 gap. The viewer now shows
+words for these five phrases. The throttle-cut codes (%FD9A/%FD9B) do NOT
+fit the same offset (they would land on #170/#171), so they stay as codes
+until another anchor pins them down.
